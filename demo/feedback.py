@@ -22,7 +22,8 @@ def rank(user_vec: np.ndarray, item_vecs: np.ndarray, k: int,
     if exclude:
         scores = scores.copy()
         scores[list(exclude)] = -np.inf
-    top = np.argpartition(-scores, k)[:k]
+    k = min(k, len(scores))
+    top = np.argpartition(-scores, k - 1)[:k]
     return top[np.argsort(-scores[top])].tolist()
 
 
