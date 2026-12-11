@@ -47,7 +47,7 @@ def show_items(items: list[int], split, articles, captions: list[str], key: str,
         with cols[n % 6]:
             path = image_path(IMAGE_DIR, aid)
             if path.exists():
-                st.image(str(path), use_container_width=True)
+                st.image(str(path), width="stretch")
             st.caption(f"**{articles.at[aid, 'prod_name']}**  \n{caption}")
             if with_buttons:
                 left, right = st.columns(2)
