@@ -11,3 +11,4 @@ streamlit
 kaggle
 pytest
 six
+remotezip

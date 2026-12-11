@@ -1,0 +1,32 @@
+\section{Related Work}
+\textbf{Collaborative filtering from implicit feedback.}
+Item-based CF~\cite{sarwar2001itemknn} recommends items similar to those a user consumed,
+with similarities computed from co-occurrence in user histories. Matrix factorization
+trained with the pairwise BPR loss~\cite{rendle2009bpr} became the standard for implicit
+feedback. Graph-based models treat users and items as nodes of a bipartite graph:
+NGCF~\cite{wang2019ngcf} propagates embeddings with feature transforms and non-linear
+activations, and LightGCN~\cite{he2020lightgcn} showed that both can be removed;
+neighbor averaging alone is simpler and more accurate. All of these methods use only
+item IDs, so they cannot score items without interactions.
+
+\textbf{Cold-start and content.}
+Content-based methods use item attributes and therefore work for new items, but they do
+not exploit collaborative signals~\cite{schein2002coldstart}. Hybrid methods map content
+into the CF embedding space. DropoutNet~\cite{volkovs2017dropoutnet} randomly hides the
+preference input of warm items during training so that the network learns to score items
+from content alone. Meta-learning approaches such as MWUF~\cite{zhu2021cold} learn to
+``warm up'' the embeddings of new items. We adopt the DropoutNet idea inside a graph model.
+
+\textbf{Visually-aware and multimodal recommendation.}
+VBPR~\cite{he2016vbpr} adds CNN image features to matrix factorization and was evaluated
+on clothing data; Kang et al.~\cite{kang2017fashion} trained the image encoder end-to-end
+for fashion. Multimodal graph models such as MMGCN~\cite{wei2019mmgcn} and
+LATTICE~\cite{zhang2021lattice} propagate visual and textual features over
+user--item or item--item graphs. Unlike these works, we use \emph{frozen} CLIP
+features~\cite{radford2021clip}, which embed images and text in a shared space and need
+no domain training, and we evaluate explicitly on items that are new in the test week,
+which is the realistic fashion setting.
+
+\textbf{Popularity bias.} Accurate recommenders tend to concentrate on a few popular
+items~\cite{abdollahpouri2019popularity}. Since our goal is to surface new and long-tail
+items, we also report catalog coverage and the share of recommended slots per item group.

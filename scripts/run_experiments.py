@@ -29,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--models", nargs="+",
                    default=["pop", "itemknn", "clipknn", "lightgcn", "mm-both"],
-                   help="pop itemknn clipknn lightgcn mm-image mm-text mm-both mm-both-nodrop")
+                   help="pop itemknn clipknn[-image|-text] lightgcn mm-image mm-text mm-both mm-both-nodrop")
     p.add_argument("--epochs", type=int, default=TrainConfig.epochs)
     p.add_argument("--eval-users", type=int, default=None, help="subsample test users")
     p.add_argument("--tag", default="main")
@@ -53,9 +53,12 @@ def build(key: str, cfg: TrainConfig, val, test, clip):
         return Popularity().fit(test), {}
     if key == "itemknn":
         return ItemKNN().fit(test), {}
-    if key == "clipknn":
-        feats = features_for_items(clip, test.items["article_id"].to_numpy(), "both")
-        return ContentKNN(feats).fit(test), {}
+    if key.startswith("clipknn"):
+        kind = key.split("-")[1] if "-" in key else "both"
+        feats = features_for_items(clip, test.items["article_id"].to_numpy(), kind)
+        model = ContentKNN(feats)
+        model.name = f"CLIP-KNN ({kind})"
+        return model.fit(test), {}
     if key == "lightgcn":
         return neural(None, cfg, "LightGCN", val, test, clip)
     if key.startswith("mm-"):
@@ -78,7 +81,7 @@ def main() -> None:
     args = parse_args()
     cfg = dataclasses.replace(TrainConfig(), epochs=args.epochs)
     val, test = load_split(PROCESSED_DIR, "val"), load_split(PROCESSED_DIR, "test")
-    needs_clip = any(k == "clipknn" or k.startswith("mm-") for k in args.models)
+    needs_clip = any(k.startswith(("clipknn", "mm-")) for k in args.models)
     clip = pd.read_parquet(PROCESSED_DIR / "clip_features.parquet") if needs_clip else None
 
     results = []

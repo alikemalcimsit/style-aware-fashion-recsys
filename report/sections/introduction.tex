@@ -1,0 +1,36 @@
+\section{Introduction}
+Online fashion retailers offer tens of thousands of articles at any time, and a customer
+sees only a few of them. A recommender system decides which few. We study the
+\emph{top-$K$ next-week purchase} task: given a customer's purchases up to a date,
+rank the catalog so that the articles the customer buys in the following week appear
+near the top.
+
+Fashion is a hard domain for collaborative filtering (CF) for two reasons.
+\textbf{(i) The catalog changes quickly.} Collections are replaced every season, so in
+every week some articles are sold for the first time. In our data on average
+\NewItemShare\% of the articles sold in a week had never been sold before
+(Section~\ref{sec:data}). A CF model learns one embedding per article ID from interactions;
+an article without interactions has no learned embedding and is effectively never
+recommended (\emph{item cold-start}~\cite{schein2002coldstart}). Many other articles are
+sold only a few times (the \emph{long tail}) and receive very weak signals.
+\textbf{(ii) Taste is largely visual.} Color, cut and pattern drive purchases, but none
+of this is visible in a transaction log: two almost identical dresses are unrelated for
+an ID-based model unless the same customers bought both.
+
+Our goal is to keep the accuracy of CF on established articles while also recommending
+new and rarely sold ones through their content. Our research question is:
+\emph{Do pre-trained multimodal (visual + textual) item embeddings improve top-$K$
+recommendation quality for cold-start and low-interaction fashion items, compared with
+purely ID-based collaborative models?}
+
+\textbf{Work completed so far.}
+(1) A reproducible pipeline on the H\&M dataset~\cite{hm2022} with time-based
+validation and test splits and an exploratory data analysis;
+(2) four reference methods---Popularity, ItemKNN~\cite{sarwar2001itemknn}, a
+content-only CLIP-KNN and LightGCN~\cite{he2020lightgcn};
+(3) a first prototype of our \emph{multimodal LightGCN} (MM-LightGCN), which adds frozen
+CLIP~\cite{radford2021clip} embeddings to every item node and is trained with a
+DropoutNet-style~\cite{volkovs2017dropoutnet} cold-item simulation;
+(4) an evaluation that reports metrics separately for warm, long-tail and cold articles;
+(5) a first version of the interactive demo with like/dislike feedback.
+All code is on GitHub with a test suite.

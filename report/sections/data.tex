@@ -1,0 +1,91 @@
+\section{Experimental Setup}
+\subsection{Dataset and Analysis}\label{sec:data}
+We use the H\&M Personalized Fashion Recommendations dataset~\cite{hm2022}:
+\NTransactions{} purchases by \NCustomers{} customers of \NArticles{} articles between
+September 2018 and September 2020. Each article has a photo and metadata (name, product
+type and group, color, pattern, department, free-text description); \OnlineShare\% of the
+purchases are online.
+
+\textbf{Long tail.} Fig.~\ref{fig:longtail}(a) shows the sales of articles sorted by
+rank: the top 1\% of articles account for \TopOnePctShare\% of all purchases, while the
+median article is sold \MedianItemSales{} times over two years. Customer activity is also
+skewed (Fig.~\ref{fig:longtail}(b)); the median customer made \MedianUserPurchases{}
+purchases.
+
+\textbf{Cold-start is constant.} Fig.~\ref{fig:new} shows, for every week, the share of
+sold articles that were sold for the first time in that week (after an 8-week burn-in).
+It stays between about 2\% and 6\%, \NewItemShare\% on average: every week the catalog
+receives new articles that an ID-based model has never seen.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{long_tail.png}
+\caption{(a) Purchases per article by popularity rank (log--log). (b) Purchases per customer.}
+\label{fig:longtail}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\columnwidth]{new_items.png}
+\caption{Weekly share of sold articles that are sold for the first time.}
+\label{fig:new}
+\end{figure}
+
+\subsection{Splits and Protocol}
+Training a graph model on all two years is not feasible on a laptop, and old purchases
+say little about current taste, so we use a 12-week training window followed by one
+target week. Customers need at least 5 purchases in the window; to fit in memory we
+sample 150{,}000 of the eligible customers (fixed seed).
+The \textbf{validation split} ends with the week starting \ValTargetStart{} and is used
+only for early stopping; the \textbf{test split} ends with the last week of the data
+(starting \TestTargetStart{}). Neural models are tuned on the validation split and then
+retrained on the test split's window for the selected number of epochs.
+Table~\ref{tab:splits} summarizes both splits.
+
+\textbf{Candidates.} The candidate set is every article sold in the training window
+plus every article sold in the target week, because a retailer knows its new arrivals
+before they sell. We note that this slightly favors cold-start methods, since only new
+articles that do sell enter the candidate set; we will remove this simplification in
+the final report.
+
+\textbf{Item groups.} Each target purchase is labeled by the number of training-window
+sales of the article: \emph{cold} (0), \emph{long-tail} (1--5) and \emph{warm} (more).
+In the test week \TestColdShare\% of purchased (customer, article) pairs are cold,
+\TestTailShare\% long-tail and \TestWarmShare\% warm. Only \TestRepeat\% of the
+test-week pairs are repurchases of an article bought in the window.
+
+\begin{table}[t]
+\centering
+\caption{Statistics of the two time-based splits}
+\label{tab:splits}
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Validation & Test \\
+\midrule
+Training window & \ValTrainStart{} -- & \TestTrainStart{} -- \\
+Target week starts & \ValTargetStart & \TestTargetStart \\
+Customers & \ValUsers & \TestUsers \\
+Articles (candidates) & \ValItems & \TestItems \\
+Training purchases & \ValTrainRows & \TestTrainRows \\
+Unique (customer, article) pairs & \ValPairs & \TestPairs \\
+Density (\%) & \ValDensity & \TestDensity \\
+Customers evaluated & \ValTargetUsers & \TestTargetUsers \\
+Target pairs & \ValTargetPairs & \TestTargetPairs \\
+Cold articles bought in target week & \ValColdItems & \TestColdItems \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics}
+For each evaluated customer we compute
+$\text{P@}K=|R^K_u\cap T_u|/K$, $\text{R@}K=|R^K_u\cap T_u|/|T_u|$ and
+\begin{equation}
+\text{NDCG@}K=\frac{1}{\text{IDCG}}\sum_{r=1}^{K}\frac{\mathbb{1}[R^K_u(r)\in T_u]}{\log_2(r+1)},
+\end{equation}
+and average over customers; $K=12$ follows the original competition and we also report
+$K=20$. For the group analysis, $T_u$ is restricted to the articles of one group (only
+customers who bought at least one such article are counted) while the ranking is over
+the full candidate set. \emph{Coverage@K} is the share of candidate articles that appear
+in at least one top-$K$ list, and we also report how the top-12 slots are distributed over
+the three groups.

@@ -1,0 +1,60 @@
+{
+  "dataset": {
+    "transactions": 31788324,
+    "customers_with_purchase": 1362281,
+    "customers_total": 1371980,
+    "articles_total": 105542,
+    "articles_sold": 104547,
+    "first_day": "2018-09-20",
+    "last_day": "2020-09-22",
+    "median_purchases_per_user": 9.0,
+    "median_sales_per_item": 65.0,
+    "top1pct_items_share_of_sales": 0.18615149386296678,
+    "online_share": 0.7040277430165869,
+    "mean_weekly_new_item_share": 0.0338917017650172,
+    "weekly_new_item_share_last12": 0.03659895584721386
+  },
+  "val": {
+    "train_start": "2020-06-17",
+    "target_start": "2020-09-09",
+    "users": 136321,
+    "items": 36908,
+    "train_interactions": 1753324,
+    "unique_train_pairs": 1526517,
+    "target_users": 19954,
+    "target_pairs": 68135,
+    "target_share_by_group": {
+      "warm": 0.8738,
+      "cold": 0.0681,
+      "long_tail": 0.0581
+    },
+    "cold_items_in_target": 889,
+    "repeat_purchase_rate": 0.04416232479636017,
+    "density": 0.0003034019515710814
+  },
+  "test": {
+    "train_start": "2020-06-24",
+    "target_start": "2020-09-16",
+    "users": 142417,
+    "items": 36885,
+    "train_interactions": 1715091,
+    "unique_train_pairs": 1494183,
+    "target_users": 18565,
+    "target_pairs": 61919,
+    "target_share_by_group": {
+      "warm": 0.8987,
+      "cold": 0.0531,
+      "long_tail": 0.0482
+    },
+    "cold_items_in_target": 700,
+    "repeat_purchase_rate": 0.04429981104346,
+    "density": 0.0002844409824310017
+  },
+  "config": {
+    "train_weeks": 12,
+    "min_user_purchases": 5,
+    "max_users": 150000,
+    "long_tail_max": 5,
+    "seed": 42
+  }
+}

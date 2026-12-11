@@ -1,0 +1,83 @@
+\section{Proposed Work}
+\subsection{Problem Setting}
+Let $\mathcal{U}$ be the customers and $\mathcal{I}$ the articles. The training window
+contains the purchases $(u,i,t)$ of the last 12 weeks before a \emph{target week}. For
+each customer $u$ who buys in the target week, a model returns a ranked list
+$R^K_u \subset \mathcal{I}$; the ground truth $T_u$ is the set of articles $u$ buys in that
+week. Feedback is implicit: a purchase is a positive signal, and there are no ratings.
+
+\subsection{Reference Methods}
+\textbf{Popularity} ranks articles by their number of sales in the last training week.
+It is the same list for everyone and is known to be strong in fashion because of trends.
+\textbf{ItemKNN}~\cite{sarwar2001itemknn} computes cosine similarities between the
+columns of the binary user--item matrix, keeps the 100 nearest neighbors of each article
+and scores $s_{ui}=\sum_{j\in\mathcal{N}_u}\text{sim}(j,i)$.
+\textbf{CLIP-KNN} is a purely content-based method that we add as a reference:
+a user profile is the mean of the CLIP vectors of the purchased articles, and
+articles are ranked by cosine similarity to this profile. It needs no sales of the
+candidate article.
+
+\subsection{LightGCN}
+LightGCN~\cite{he2020lightgcn} places users and items in a bipartite graph with the
+symmetric normalized adjacency $\hat{A}=D^{-1/2}AD^{-1/2}$. Starting from free ID
+embeddings $\mathbf{E}^{(0)}$ it propagates
+$\mathbf{E}^{(l+1)}=\hat{A}\,\mathbf{E}^{(l)}$ for $L$ layers, without weight matrices or
+non-linearities, and combines the layers as
+$\mathbf{e}_v=\frac{1}{L+1}\sum_{l=0}^{L}\mathbf{e}^{(l)}_v$. The score is
+$\hat{y}_{ui}=\mathbf{e}_u^\top\mathbf{e}_i$. It is trained with the BPR
+loss~\cite{rendle2009bpr}
+\begin{equation}
+\mathcal{L}=-\frac{1}{|\mathcal{B}|}\sum_{(u,i,j)\in\mathcal{B}}\ln\sigma(\hat{y}_{ui}-\hat{y}_{uj})
++\lambda\,\|\mathbf{E}^{(0)}_{\mathcal{B}}\|^2,
+\end{equation}
+where $i$ is a purchased article and $j$ a uniformly sampled article that was sold in the
+training window. \textbf{Limitation:} an article that is new in the target week has no
+edges, so its embedding never receives a training signal.
+
+\subsection{Multimodal LightGCN (MM-LightGCN)}
+\textbf{Content features.} For every article we extract, once and offline, a frozen
+CLIP~\cite{radford2021clip} ViT-B/32 embedding (OpenCLIP, LAION-2B weights) of its
+product photo, $\mathbf{v}^{\text{img}}_i$, and of a short text built from its color,
+pattern, product type, name and description, $\mathbf{v}^{\text{txt}}_i$ (both
+512-dimensional and $\ell_2$-normalized). CLIP maps images and text into one space, so if
+an article has no photo, its text embedding stands in for the image embedding.
+
+\textbf{Fusion.} A shared two-layer MLP $f$ (GELU, hidden size $2d$) projects the
+concatenation $\mathbf{c}_i=[\mathbf{v}^{\text{img}}_i;\mathbf{v}^{\text{txt}}_i]$ into
+the $d$-dimensional embedding space, and the layer-0 item embedding becomes
+\begin{equation}
+\mathbf{e}^{(0)}_i=\mathbf{e}^{\text{ID}}_i+f(\mathbf{c}_i).
+\end{equation}
+Propagation is unchanged, so user embeddings now also aggregate the content of the
+articles a user bought. Because $f$ is shared by all articles, it is learned from warm
+articles and transfers to new ones.
+
+\textbf{Cold items.} For an article without training interactions the graph gives
+nothing, so its final embedding is its content embedding alone,
+$\mathbf{e}_i=f(\mathbf{c}_i)$.
+
+\textbf{Cold-item simulation.} If $f$ were trained only as an additive term, nothing
+would force $f(\mathbf{c}_i)$ to be a good embedding \emph{on its own}. Following
+DropoutNet~\cite{volkovs2017dropoutnet}, in every batch each positive and negative article
+is, with probability $p=0.3$, scored with $f(\mathbf{c}_i)$ instead of its propagated
+embedding. The BPR loss then trains $f$ to place an article where its purchases would
+have put it, which is exactly what is needed at test time for cold articles.
+
+\subsection{Interactive Demo}
+The demo (Streamlit) shows a customer's purchase history and the top-12 recommendations
+with product images and a short reason: ``looks like the \textit{black dress} you
+bought'' when the CLIP similarity to a purchased article is high, ``new arrival that
+matches your style'' for cold articles, and ``popular with customers who shop like you''
+otherwise. Like and dislike buttons update the user vector with a Rocchio-style
+rule~\cite{rocchio1971},
+$\mathbf{e}_u'=\mathbf{e}_u+\alpha\,\overline{\mathbf{e}}_{\text{liked}}-\beta\,\overline{\mathbf{e}}_{\text{disliked}}$
+($\alpha=0.6,\beta=0.4$), and the list is re-ranked instantly without retraining.
+
+\subsection{Implementation}
+Python~3.12, PyTorch~2 (sparse propagation on the Apple M4 GPU via MPS), pandas, SciPy
+and OpenCLIP. Embedding size $d=64$, $L=3$, Adam with learning rate $10^{-3}$, batch size
+8192, $\lambda=10^{-4}$. The number of epochs is chosen by early stopping on validation
+NDCG@12. LightGCN propagation was implemented directly with sparse matrix
+products instead of PyTorch Geometric, which gives the same computation with fewer
+dependencies. The repository contains a \texttt{pytest} suite (metrics, splits, models,
+feedback rule) that runs on synthetic data.

@@ -31,13 +31,17 @@ def dataset_summary(tx: pd.DataFrame, articles: pd.DataFrame, customers: pd.Data
     }
 
 
+BURN_IN_WEEKS = 8  # at the start of the log every article looks "new"
+
+
 def weekly_new_item_share(tx: pd.DataFrame) -> pd.Series:
-    """Per week: share of sold articles that had never been sold before that week."""
+    """Per full week: share of sold articles that had never been sold before that week."""
     week = tx["t_dat"].dt.to_period("W").dt.start_time
     first_week = tx.assign(week=week).groupby("article_id")["week"].min()
     sold = tx.assign(week=week)[["week", "article_id"]].drop_duplicates()
     is_new = sold["article_id"].map(first_week) == sold["week"]
-    return is_new.groupby(sold["week"]).mean().iloc[1:]  # the first week is trivially "new"
+    # drop the burn-in weeks and the last, partial week
+    return is_new.groupby(sold["week"]).mean().iloc[BURN_IN_WEEKS:-1]
 
 
 def repeat_purchase_rate(split: Split) -> float:
@@ -81,7 +85,7 @@ def plot_long_tail(tx: pd.DataFrame, out: Path) -> None:
 def plot_new_items(share: pd.Series, out: Path) -> None:
     fig, ax = plt.subplots(figsize=(3.5, 2.4))
     ax.plot(share.index, share.to_numpy() * 100)
-    ax.set(ylabel="% of sold articles that are new", title="New articles per week")
+    ax.set(ylabel="% new articles", title="Articles sold for the first time")
     fig.autofmt_xdate()
     fig.tight_layout()
     fig.savefig(out, dpi=200)
