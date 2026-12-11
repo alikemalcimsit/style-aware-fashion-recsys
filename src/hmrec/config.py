@@ -24,11 +24,11 @@ class DataConfig:
 class TrainConfig:
     embedding_dim: int = 64
     num_layers: int = 3
-    lr: float = 1e-3
+    lr: float = 2e-2               # chosen by a short sweep on the validation split
     l2_reg: float = 1e-4
     batch_size: int = 8192
-    epochs: int = 30
-    patience: int = 4              # early stopping on validation NDCG@12
+    epochs: int = 40
+    patience: int = 3              # early stopping on validation NDCG@12 (checks)
     eval_every: int = 2
     cold_dropout: float = 0.3      # share of items scored from content only (MM model)
     seed: int = 42

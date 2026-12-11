@@ -15,7 +15,7 @@ from hmrec.config import IMAGE_DIR, KAGGLE_COMPETITION, PROCESSED_DIR
 from hmrec.data.io import image_path
 from hmrec.data.store import load_split
 
-WORKERS = 8
+WORKERS = 32
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 _local = threading.local()
 
