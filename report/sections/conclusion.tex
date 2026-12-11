@@ -1,0 +1,13 @@
+\section{Conclusion and Next Steps}
+We built a complete, reproducible pipeline for the H\&M data, with time-based splits,
+four reference methods and an evaluation that separates warm, long-tail and cold
+articles. The preliminary results show that LightGCN is the most accurate model overall
+(+\GcnGain\% NDCG@12 over the best baseline) but, like every ID-based model, never
+recommends an article that is new in the target week, while a content-only CLIP model
+can retrieve such articles but is weak overall. Until the final report we will:
+(1) evaluate MM-LightGCN with image and text CLIP features and answer the research
+question with ablations (image only, text only, without cold-item simulation);
+(2) calibrate cold-item scores if needed;
+(3) remove the candidate-set simplification of Section~\ref{sec:data};
+(4) finish the Streamlit demo with like/dislike feedback and measure how quickly
+feedback changes the list.

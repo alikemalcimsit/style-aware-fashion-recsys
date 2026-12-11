@@ -75,7 +75,7 @@ $\mathbf{e}_u'=\mathbf{e}_u+\alpha\,\overline{\mathbf{e}}_{\text{liked}}-\beta\,
 
 \subsection{Implementation}
 Python~3.12, PyTorch~2 (sparse propagation on the Apple M4 GPU via MPS), pandas, SciPy
-and OpenCLIP. Embedding size $d=64$, $L=3$, Adam with learning rate $10^{-3}$, batch size
+and OpenCLIP. Embedding size $d=64$, $L=3$, Adam with learning rate $0.02$ (chosen from $\{0.001, 0.005, 0.02\}$ on the validation split), batch size
 8192, $\lambda=10^{-4}$. The number of epochs is chosen by early stopping on validation
 NDCG@12. LightGCN propagation was implemented directly with sparse matrix
 products instead of PyTorch Geometric, which gives the same computation with fewer

@@ -30,7 +30,7 @@ validation and test splits and an exploratory data analysis;
 content-only CLIP-KNN and LightGCN~\cite{he2020lightgcn};
 (3) a first prototype of our \emph{multimodal LightGCN} (MM-LightGCN), which adds frozen
 CLIP~\cite{radford2021clip} embeddings to every item node and is trained with a
-DropoutNet-style~\cite{volkovs2017dropoutnet} cold-item simulation;
+DropoutNet-style~\cite{volkovs2017dropoutnet} cold-item simulation (implemented and tested on synthetic data; its full-data run is in progress);
 (4) an evaluation that reports metrics separately for warm, long-tail and cold articles;
 (5) a first version of the interactive demo with like/dislike feedback.
 All code is on GitHub with a test suite.

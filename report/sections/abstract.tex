@@ -1,0 +1,19 @@
+\begin{abstract}
+Fashion catalogs change every week, so a recommender must suggest articles that have few
+or no past purchases. Collaborative models such as LightGCN learn one embedding per
+article from purchases and therefore cannot rank new articles at all. We study whether
+frozen CLIP image and text embeddings, injected into the item nodes of LightGCN, close
+this gap. On the H\&M Personalized Fashion Recommendations data we build a time-based
+evaluation with a 12-week training window and a one-week target, and report metrics
+separately for warm, long-tail and cold articles. In our preliminary results LightGCN
+reaches NDCG@12 of \GcnNdcg\% and improves over the strongest baseline by \GcnGain\%,
+but \GcnShareWarm\% of its recommendation slots go to warm articles and its recall on
+cold articles is zero; the same holds for Popularity and ItemKNN. A content-only CLIP
+baseline is the only method that retrieves cold articles. These results motivate our
+multimodal LightGCN, which is implemented and whose full evaluation, together with an
+interactive like/dislike demo, is the next step.
+\end{abstract}
+
+\begin{IEEEkeywords}
+recommender systems, cold start, graph neural networks, CLIP, fashion
+\end{IEEEkeywords}

@@ -1,0 +1,11 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Warm (n=17,885)} & \multicolumn{2}{c}{Long-tail (n=2,322)} & \multicolumn{2}{c}{Cold (n=2,296)} \\
+ & R & NDCG & R & NDCG & R & NDCG \\
+\midrule
+Popularity & 2.60 & 1.73 & 0.00 & 0.00 & 0.00 & 0.00 \\
+ItemKNN & 2.63 & 1.63 & \textbf{1.37} & \textbf{0.97} & 0.00 & 0.00 \\
+LightGCN & \textbf{3.26} & \textbf{1.99} & 0.04 & 0.02 & 0.00 & 0.00 \\
+CLIP-KNN (text) & 1.19 & 0.80 & 0.21 & 0.15 & \textbf{0.41} & \textbf{0.17} \\
+\bottomrule
+\end{tabular}

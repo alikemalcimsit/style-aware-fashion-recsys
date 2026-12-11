@@ -1,0 +1,83 @@
+\section{Experimental Results}\label{sec:results}
+All numbers below are computed on the test split (\TestTargetUsers{} customers who buy
+in the target week) and are given in percent. They are produced by the scripts in the
+repository and inserted into this report automatically.
+
+\subsection{Training LightGCN}
+With the learning rate of the original paper ($0.001$) LightGCN improved very slowly on
+our data, so we compared three rates on the validation split. After 8 epochs, validation
+NDCG@12 was \SweepLowLr\% for $0.005$ and \SweepHighLr\% for $0.02$; we use $0.02$.
+With early stopping, validation NDCG@12 peaked at \GcnBestVal\% after \GcnBestEpoch{}
+epochs. One epoch over 1.5 million (customer, article) pairs takes about 35~s on the
+laptop GPU.
+
+\subsection{Overall Accuracy}
+Table~\ref{tab:overall} shows the main result. Popularity is a strong baseline, as
+expected for fashion: with the same twelve articles for every customer it reaches
+NDCG@12 of \PopNdcg\%. ItemKNN has the same NDCG and a slightly higher recall, while
+covering \KnnCov\% of the catalog instead of \PopCov\%. LightGCN is the best model on
+every accuracy metric (NDCG@12 \GcnNdcg\%, R@12 \GcnRecall\%), \GcnGain\% above the
+best baseline. The content-only CLIP-KNN is clearly weaker overall (NDCG@12 \ClipNdcg\%):
+visual and textual similarity alone does not capture what a customer will buy next.
+
+\begin{table}[t]
+\centering
+\caption{Overall results on the test week (\%)}
+\label{tab:overall}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{\input{generated/overall}}
+\end{table}
+
+\subsection{Cold-Start and Long-Tail Analysis}
+Table~\ref{tab:groups} splits the target purchases by item group, and
+Table~\ref{tab:share} shows where the models put their top-12 slots. The picture is
+very different from Table~\ref{tab:overall}:
+\begin{itemize}
+\item \textbf{No ID-based model recommends cold articles.} For the \ColdUsers{}
+customers who bought at least one new article, the recall of Popularity, ItemKNN and
+LightGCN on those articles is exactly zero. This is structural, not a tuning issue:
+a new article has no sales, no co-purchases and no graph edges.
+\item \textbf{LightGCN concentrates on warm articles.} \GcnShareWarm\% of its slots go
+to warm articles and its long-tail recall is only \GcnRecallLongtail\%. Its gain in
+Table~\ref{tab:overall} comes entirely from the warm group (R@12 \GcnRecallWarm\% vs.\
+\KnnRecallWarm\% for ItemKNN).
+\item \textbf{ItemKNN is the best model for the long tail} (R@12 \KnnRecallLongtail\%),
+because a single co-purchase is enough for a neighbor relation; \KnnShareLongtail\% of
+its slots go to long-tail articles.
+\item \textbf{Content features reach cold articles.} CLIP-KNN is the only method with
+non-zero cold recall (\ClipRecallCold\%), although it gives only \ClipShareCold\% of its
+slots to cold articles.
+\end{itemize}
+Together, these results confirm the motivation of the project: the best collaborative
+model is blind to about \TestColdShare\% of next-week purchases, while content features
+can see them but are weak on their own. Combining the two is exactly what MM-LightGCN
+does.
+
+\begin{table}[t]
+\centering
+\caption{Recall@12 and NDCG@12 (\%) by item group; $n$ is the number of customers with
+at least one target purchase in the group}
+\label{tab:groups}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\columnwidth}{!}{\input{generated/groups}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Distribution of top-12 recommendation slots over item groups (\%)}
+\label{tab:share}
+\footnotesize
+\input{generated/share}
+\end{table}
+
+\subsection{Status of MM-LightGCN}
+MM-LightGCN, the cold-item simulation and the demo are implemented and covered by unit
+tests on synthetic data, where MM-LightGCN recovers cold items that plain LightGCN
+cannot rank. The CLIP features used for CLIP-KNN above were computed from article text
+only, because the product images (37{,}000 photos of the candidate articles) were still
+downloading; the download has now finished and the full image+text model is being
+trained. On synthetic data we also observed that MM-LightGCN can over-promote cold
+items; if this appears on the real data we will calibrate the cold-item scores on the
+validation split.

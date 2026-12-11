@@ -63,6 +63,43 @@ def share_table(rows: list[dict]) -> str:
             + r" \\" + "\n\\midrule\n" + body + "\n\\bottomrule\n\\end{tabular}\n")
 
 
+def macro(name: str, value: str) -> str:
+    return f"\\newcommand{{\\{name}}}{{{value}}}\n"
+
+
+def result_macros(rows: list[dict]) -> str:
+    """Numbers quoted in the text, taken from the same result files as the tables."""
+    by = {r["model"]: r for r in rows}
+    out = ""
+    for key, model in (("Pop", "Popularity"), ("Knn", "ItemKNN"), ("Gcn", "LightGCN"),
+                       ("Clip", "CLIP-KNN (text)")):
+        if model not in by:
+            continue
+        r = by[model]
+        out += macro(f"{key}Ndcg", pct(r["overall"][f"NDCG@{K}"]))
+        out += macro(f"{key}Recall", pct(r["overall"][f"R@{K}"]))
+        out += macro(f"{key}Cov", pct(r["overall"][f"Coverage@{K}"]))
+        for g in ("warm", "long_tail", "cold"):
+            tag = g.replace("_", "").capitalize()
+            out += macro(f"{key}Share{tag}", f"{100 * r['rec_share'][g]:.1f}")
+            out += macro(f"{key}Recall{tag}", pct(r[g][f"R@{K}"]))
+    if "LightGCN" in by:
+        gcn = by["LightGCN"]
+        vals = [h["val"] for h in gcn["val_history"] if "val" in h]
+        out += macro("GcnBestEpoch", str(gcn["best_epoch"]))
+        out += macro("GcnBestVal", pct(max(vals)))
+        best_base = max(by[m]["overall"][f"NDCG@{K}"] for m in ("Popularity", "ItemKNN") if m in by)
+        gain = 100 * (gcn["overall"][f"NDCG@{K}"] / best_base - 1)
+        out += macro("GcnGain", f"{gain:.0f}")
+        out += macro("ColdUsers", f"{gcn['cold']['users']:,}".replace(",", "{,}"))
+    sweep = RESULTS / "lr_sweep_id.json"
+    if sweep.exists():
+        curves = json.loads(sweep.read_text())
+        out += macro("SweepLowLr", pct(curves["0.005"][-1]))
+        out += macro("SweepHighLr", pct(curves["0.02"][-1]))
+    return out
+
+
 def main(tags: list[str]) -> None:
     rows = load(tags)
     if not rows:
@@ -71,6 +108,7 @@ def main(tags: list[str]) -> None:
     (OUT / "overall.tex").write_text(overall_table(rows))
     (OUT / "groups.tex").write_text(group_table(rows))
     (OUT / "share.tex").write_text(share_table(rows))
+    (OUT / "result_macros.tex").write_text(result_macros(rows))
     print(f"wrote tables for {len(rows)} models")
 
 
