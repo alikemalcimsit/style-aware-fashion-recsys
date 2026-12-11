@@ -10,3 +10,4 @@ pillow
 streamlit
 kaggle
 pytest
+six
