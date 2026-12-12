@@ -11,24 +11,32 @@ def _hits(ranked: np.ndarray, relevant: list[set[int]]) -> np.ndarray:
                     dtype=bool)
 
 
+def recall_per_user(ranked: np.ndarray, relevant: list[set[int]], k: int) -> np.ndarray:
+    hits = _hits(ranked[:, :k], relevant)
+    sizes = np.array([len(r) for r in relevant], dtype=float)
+    return hits.sum(axis=1) / sizes
+
+
+def ndcg_per_user(ranked: np.ndarray, relevant: list[set[int]], k: int) -> np.ndarray:
+    hits = _hits(ranked[:, :k], relevant)
+    discounts = 1.0 / np.log2(np.arange(2, k + 2))
+    dcg = (hits * discounts).sum(axis=1)
+    ideal_len = np.minimum([len(r) for r in relevant], k)
+    idcg = np.array([discounts[:n].sum() for n in ideal_len])
+    return dcg / idcg
+
+
 def precision_at_k(ranked: np.ndarray, relevant: list[set[int]], k: int) -> float:
     hits = _hits(ranked[:, :k], relevant)
     return float(hits.sum(axis=1).mean() / k)
 
 
 def recall_at_k(ranked: np.ndarray, relevant: list[set[int]], k: int) -> float:
-    hits = _hits(ranked[:, :k], relevant)
-    sizes = np.array([len(r) for r in relevant], dtype=float)
-    return float((hits.sum(axis=1) / sizes).mean())
+    return float(recall_per_user(ranked, relevant, k).mean())
 
 
 def ndcg_at_k(ranked: np.ndarray, relevant: list[set[int]], k: int) -> float:
-    hits = _hits(ranked[:, :k], relevant)
-    discounts = 1.0 / np.log2(np.arange(2, k + 2))
-    dcg = (hits * discounts).sum(axis=1)
-    ideal_len = np.minimum([len(r) for r in relevant], k)
-    idcg = np.array([discounts[:n].sum() for n in ideal_len])
-    return float((dcg / idcg).mean())
+    return float(ndcg_per_user(ranked, relevant, k).mean())
 
 
 def coverage_at_k(ranked: np.ndarray, n_items: int, k: int) -> float:

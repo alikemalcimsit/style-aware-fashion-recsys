@@ -17,6 +17,7 @@ class DataConfig:
     min_user_purchases: int = 5    # users with fewer training purchases are dropped
     max_users: int | None = 150_000  # random user sample to fit on a laptop (None = all)
     long_tail_max: int = 5         # 1..long_tail_max training sales => long-tail item
+    candidates: str = "observed"   # observed | active | catalog, see hmrec.data.split
     seed: int = 42
 
 

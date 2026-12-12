@@ -1,21 +1,27 @@
-"""Download only the product images of articles that appear in our splits.
+"""Download the product images of the articles we need (split candidates, or --all).
 
 The competition archive is ~30 GB and per-file API downloads are rate-limited, so we ask
 Kaggle once for the (signed) archive URL and read just the needed JPEGs out of the remote
 zip with HTTP range requests. Re-running skips images that already exist.
+Images are stored downscaled (CLIP uses 224 px anyway) so the full catalog fits on disk.
 """
+import argparse
+import io
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
+from PIL import Image
 from remotezip import RemoteZip
 
-from hmrec.config import IMAGE_DIR, KAGGLE_COMPETITION, PROCESSED_DIR
-from hmrec.data.io import image_path
+from hmrec.config import IMAGE_DIR, KAGGLE_COMPETITION, PROCESSED_DIR, RAW_DIR
+from hmrec.data.io import image_path, load_articles
 from hmrec.data.store import load_split
 
 WORKERS = 32
+MAX_SIDE = 320       # pixels; CLIP resizes to 224
+JPEG_QUALITY = 88
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 _local = threading.local()
 
@@ -44,13 +50,27 @@ def fetch(url: str, members: set[str], article_id: int) -> bool:
         return False
     if not hasattr(_local, "zip"):
         _local.zip = RemoteZip(url)
-    _local.zip.extract(name, path=IMAGE_DIR.parent)
+    image = Image.open(io.BytesIO(_local.zip.read(name))).convert("RGB")
+    image.thumbnail((MAX_SIDE, MAX_SIDE))
+    target = image_path(IMAGE_DIR, article_id)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".part")
+    image.save(tmp, "JPEG", quality=JPEG_QUALITY)
+    tmp.rename(target)  # never leave a half-written image behind
     return True
 
 
+def needed_articles(all_articles: bool) -> np.ndarray:
+    if all_articles:
+        return load_articles(RAW_DIR)["article_id"].to_numpy()
+    return np.union1d(load_split(PROCESSED_DIR, "val").items["article_id"],
+                      load_split(PROCESSED_DIR, "test").items["article_id"])
+
+
 def main() -> None:
-    needed = np.union1d(load_split(PROCESSED_DIR, "val").items["article_id"],
-                        load_split(PROCESSED_DIR, "test").items["article_id"])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--all", action="store_true", help="every article in the catalog")
+    needed = needed_articles(parser.parse_args().all)
     todo = [int(a) for a in needed if not image_path(IMAGE_DIR, a).exists()]
     logging.info("%d images needed, %d missing", len(needed), len(todo))
     if not todo:

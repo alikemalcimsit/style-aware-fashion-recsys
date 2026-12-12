@@ -1,17 +1,42 @@
-"""Build the time-based val/test splits and the data-analysis outputs."""
+"""Build the time-based val/test splits and the data-analysis outputs.
+
+    python scripts/prepare_data.py                        # observed candidates + analysis
+    python scripts/prepare_data.py --candidates active    # only the splits, see hmrec.data.split
+"""
+import argparse
+import dataclasses
 import json
 import logging
 
 from hmrec.config import PROCESSED_DIR, RAW_DIR, RESULTS_DIR, DataConfig
 from hmrec.data import analysis
 from hmrec.data.io import load_articles, load_customers, load_transactions
-from hmrec.data.split import make_splits
+from hmrec.data.split import CANDIDATE_MODES, make_splits
 from hmrec.data.store import save_split
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
 
+def candidate_splits(mode: str) -> None:
+    """Same customers and training data as the main splits, other candidate set."""
+    cfg = dataclasses.replace(DataConfig(), candidates=mode)
+    tx = load_transactions(RAW_DIR)
+    catalog = load_articles(RAW_DIR)["article_id"].to_numpy()
+    summary = {}
+    for name, split in make_splits(tx, cfg, catalog=catalog).items():
+        save_split(split, PROCESSED_DIR)
+        summary[name] = analysis.split_summary(split)
+        logging.info("%s: %s", split.name, summary[name])
+    (RESULTS_DIR / f"data_summary_{mode}.json").write_text(json.dumps(summary, indent=2, default=str))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--candidates", choices=CANDIDATE_MODES, default="observed")
+    mode = parser.parse_args().candidates
+    if mode != "observed":
+        candidate_splits(mode)
+        return
     cfg = DataConfig()
     tx = load_transactions(RAW_DIR)
     articles, customers = load_articles(RAW_DIR), load_customers(RAW_DIR)
