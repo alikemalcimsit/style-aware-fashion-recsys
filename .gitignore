@@ -8,3 +8,4 @@ results/checkpoints/
 .DS_Store
 *.aux
 *.log
+results/per_user/
