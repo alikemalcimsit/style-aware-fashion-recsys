@@ -1,0 +1,38 @@
+{
+  "val": {
+    "train_start": "2020-06-17",
+    "target_start": "2020-09-09",
+    "users": 136321,
+    "items": 105542,
+    "train_interactions": 1753324,
+    "unique_train_pairs": 1526517,
+    "target_users": 19954,
+    "target_pairs": 68135,
+    "target_share_by_group": {
+      "warm": 0.8738,
+      "cold": 0.0681,
+      "long_tail": 0.0581
+    },
+    "cold_items_in_target": 69523,
+    "repeat_purchase_rate": 0.04416232479636017,
+    "density": 0.0001060995549504981
+  },
+  "test": {
+    "train_start": "2020-06-24",
+    "target_start": "2020-09-16",
+    "users": 142417,
+    "items": 105542,
+    "train_interactions": 1715091,
+    "unique_train_pairs": 1494183,
+    "target_users": 18565,
+    "target_pairs": 61919,
+    "target_share_by_group": {
+      "warm": 0.8987,
+      "cold": 0.0531,
+      "long_tail": 0.0482
+    },
+    "cold_items_in_target": 69357,
+    "repeat_purchase_rate": 0.04429981104346,
+    "density": 9.940692460790488e-05
+  }
+}
