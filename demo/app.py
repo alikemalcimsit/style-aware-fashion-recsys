@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import streamlit as st
+from PIL import Image, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "demo")]
@@ -39,15 +40,21 @@ def describe(articles: pd.DataFrame, article_id: int) -> str:
     return f"{row['colour_group_name'].lower()} {row['product_type_name'].lower()}"
 
 
+def show_image(path: Path) -> None:
+    """Show a product photo; a missing or unreadable file shows a placeholder instead."""
+    try:
+        st.image(Image.open(path), width="stretch")
+    except (FileNotFoundError, UnidentifiedImageError, OSError):
+        st.markdown("*(no photo)*")
+
+
 def show_items(items: list[int], split, articles, captions: list[str], key: str,
                with_buttons: bool = False) -> None:
     cols = st.columns(6)
     for n, (item, caption) in enumerate(zip(items, captions)):
         aid = int(split.items.at[item, "article_id"])
         with cols[n % 6]:
-            path = image_path(IMAGE_DIR, aid)
-            if path.exists():
-                st.image(str(path), width="stretch")
+            show_image(image_path(IMAGE_DIR, aid))
             st.caption(f"**{articles.at[aid, 'prod_name']}**  \n{caption}")
             if with_buttons:
                 left, right = st.columns(2)
