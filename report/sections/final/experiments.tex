@@ -1,0 +1,144 @@
+\section{Experimental Results}\label{sec:results}
+All numbers are computed on the test week (\TestTargetUsers{} customers), are given in
+percent and are produced by the scripts in the repository. Neural models select their
+number of epochs on the validation split (LightGCN: \res{catalog}{lightgcn}{epoch} epochs
+in the catalog setting), and the hybrid selects its number of cold slots there
+(Section~\ref{sec:hybrid-choice}).
+
+\begin{table*}[t]
+\centering
+\caption{Main results on the test week (\%) under the two strict candidate settings.
+\emph{Cold R}: Recall@12 on never-sold articles (\res{catalog}{lightgcn}{coldUsers}
+customers bought at least one); \emph{cold sh.}: share of all top-12 slots given to
+never-sold articles. The hybrid uses 0 cold slots in the first setting and 1 in the
+second, as selected on the validation split. Best value per column in bold.}
+\label{tab:main}
+\input{generated/final_main}
+\end{table*}
+
+\subsection{Main Results}
+Table~\ref{tab:main} shows the main result.
+
+\textbf{ID-based models never recommend cold articles.} Popularity, ItemKNN and
+LightGCN have zero cold recall in both settings. This is structural: an article without
+sales has no co-purchases and no graph edges. LightGCN is the most accurate model overall
+(NDCG@12 \res{catalog}{lightgcn}{ndcg}\%, 95\% interval
+[\res{catalog}{lightgcn}{ndcgLo}, \res{catalog}{lightgcn}{ndcgHi}]); Popularity and
+ItemKNN are significantly worse ($p$=\res{catalog}{pop}{ndcgP} and
+\res{catalog}{itemknn}{ndcgP}). ItemKNN remains the best model for long-tail articles
+(Recall@12 \res{catalog}{itemknn}{ltR}\% vs.\ \res{catalog}{lightgcn}{ltR}\% for
+LightGCN), because a single co-purchase is enough to create a neighbor.
+
+\textbf{Content alone finds cold articles but little else.} CLIP-KNN retrieves cold
+articles (\res{catalog}{clipknn}{coldR}\%) but its overall NDCG@12 is only
+\res{catalog}{clipknn}{ndcg}\%: visual and textual similarity to past purchases is a
+weak predictor of the next purchase.
+
+\textbf{MM-LightGCN depends on how many cold articles compete.} When the candidates are
+the articles sold that week, MM-LightGCN behaves as intended: it gives
+\res{active}{mm-both}{shareCold}\% of the slots to cold articles and reaches the highest
+cold recall (\res{active}{mm-both}{coldR}\%), at a cost in overall accuracy
+(\res{active}{mm-both}{ndcg}\% vs.\ \res{active}{lightgcn}{ndcg}\%, $p$
+\res{active}{mm-both}{ndcgP}). The text-only variant keeps most of the cold recall
+(\res{active}{mm-text}{coldR}\%) with an overall NDCG of \res{active}{mm-text}{ndcg}\%,
+which is not significantly below LightGCN ($p$=\res{active}{mm-text}{ndcgP}). On the
+whole catalog, however, the same model gives \res{catalog}{mm-both}{shareCold}\% of all
+slots to cold articles, nearly all of which are never bought, and its NDCG@12 falls to
+\res{catalog}{mm-both}{ndcg}\%. Without the cold-item simulation the collapse is
+complete (\res{catalog}{mm-both-nodrop}{shareCold}\% cold slots, NDCG@12
+\res{catalog}{mm-both-nodrop}{ndcg}\%).
+
+\textbf{The hybrid keeps the accuracy of LightGCN and finds cold articles.} On the whole
+catalog the hybrid (one cold slot) has NDCG@12 \res{catalog}{hybrid}{ndcg}\%, only
+\res{catalog}{curve1}{loss}\% below LightGCN (a small but significant difference,
+$p$ \res{catalog}{hybrid}{ndcgP}), and the highest cold recall of all models,
+\res{catalog}{hybrid}{coldR}\% (interval [\res{catalog}{hybrid}{coldRLo},
+\res{catalog}{hybrid}{coldRHi}]); \res{catalog}{hybrid}{coldHitUsers} customers receive a
+cold hit, against \res{catalog}{clipknn}{coldHitUsers} for CLIP-KNN and
+\res{catalog}{mm-both}{coldHitUsers} for MM-LightGCN. In a paired test the hybrid's cold
+recall is higher than that of CLIP-KNN (+\res{catalog}{hybridvsclipknn}{diff} points,
+$p$=\res{catalog}{hybridvsclipknn}{p}) and of text-only MM-LightGCN
+(+\res{catalog}{hybridvsmmtext}{diff}, $p$ \res{catalog}{hybridvsmmtext}{p}); against
+MM-LightGCN the difference (+\res{catalog}{hybridvsmmboth}{diff}) is not significant
+($p$=\res{catalog}{hybridvsmmboth}{p}), while MM-LightGCN's overall NDCG@12 is far lower
+(\res{catalog}{mm-both}{ndcg}\% vs.\ \res{catalog}{hybrid}{ndcg}\%). In the active setting the
+selection rule chose no cold slot, so the hybrid equals LightGCN there
+(Section~\ref{sec:hybrid-choice}).
+
+\subsection{Why MM-LightGCN Over-Recommends Cold Articles}
+For a warm article the final embedding is the mean of its propagated layers; for a cold
+article it is the content projection $f(\mathbf{c}_i)$ alone (Section~\ref{sec:mm}).
+During training, real cold articles never appear: negatives are sampled from articles
+with sales, and the cold-item simulation only teaches $f$ to place \emph{warm} articles
+where their purchases put them. Nothing teaches the model that most never-sold articles
+are unattractive. When the tens of thousands of cold articles of the catalog are scored,
+those whose projections happen to align with many users rise to the top for everybody.
+The simulation reduces the effect (\res{catalog}{mm-both}{shareCold}\% instead of
+\res{catalog}{mm-both-nodrop}{shareCold}\% of the slots) but does not remove it; sampling
+negatives from cold articles or calibrating cold scores on the validation split are
+natural remedies. The hybrid side-steps the problem: cold articles never compete with
+warm ones on a shared score.
+
+\begin{table}[t]
+\centering
+\caption{The candidate setting changes the picture for content-based models (\%).
+\emph{Sh.}: share of top-12 slots given to cold articles.}
+\label{tab:settings}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{\input{generated/final_settings}}
+\end{table}
+
+\subsection{Effect of the Candidate Set}
+Table~\ref{tab:settings} compares the three candidate settings of
+Section~\ref{sec:candidates}. In the observed setting of our intermediate report,
+MM-LightGCN without the cold-item simulation looked like the best multimodal model
+(NDCG@12 \res{observed}{mm-both-nodrop}{ndcg}\%) and the simulation looked unnecessary.
+Both conclusions are reversed on the whole catalog, where the variant without simulation
+is the worst model. The observed setting is easy because every cold candidate is a
+correct answer: a model that simply puts cold articles high is rewarded. We recommend
+that cold-start evaluations on H\&M state their candidate set and report the share of
+slots that go to cold articles.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{tradeoff.png}
+\caption{Overall NDCG@12 against cold-article Recall@12. The blue line is the hybrid
+with 0 (LightGCN), 1, 2, 3, 4 and 6 cold slots; the other markers are single models.
+Points up and to the right are better.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\subsection{Choosing the Number of Cold Slots}\label{sec:hybrid-choice}
+Fig.~\ref{fig:tradeoff} shows the trade-off on the test week. Each additional cold slot
+raises cold recall and lowers overall accuracy; on the whole catalog, two slots give
+\res{catalog}{curve2}{coldR}\% cold recall for a \res{catalog}{curve2}{loss}\% loss and
+three give \res{catalog}{curve3}{coldR}\% for \res{catalog}{curve3}{loss}\%. Every single
+model lies below the hybrid curve: at equal cold recall the hybrid is more accurate.
+On the validation split one slot cost \res{catalog}{curve1}{valLoss}\% NDCG on the
+catalog setting, within the 2\% tolerance, but \res{active}{curve1}{valLoss}\% in the
+active setting, so the rule chose one slot and no slot respectively. On the active test
+week one slot would have cost only \res{active}{curve1}{loss}\% for a cold recall of
+\res{active}{curve1}{coldR}\%; the rule is deliberately conservative. For a retailer the
+number of slots is a business decision, and the curve is the information it needs.
+
+\subsection{Image or Text?}
+In the ablation of the intermediate setup, text features were more useful than images:
+MM-LightGCN with image features only reached NDCG@12 \res{observed}{mm-image}{ndcg}\%,
+with text only \res{observed}{mm-text}{ndcg}\% and with both
+\res{observed}{mm-both}{ndcg}\%. The text prompt contains the product type, color and
+pattern, which are exactly the attributes that decide a purchase; the photo adds style
+but also nuisance (pose, background). On the whole catalog the text-only model also gave
+fewer slots to cold articles (\res{catalog}{mm-text}{shareCold}\% vs.\
+\res{catalog}{mm-both}{shareCold}\%).
+
+\subsection{Qualitative Analysis and the Demo}
+Using the demo we noticed many swimwear articles in the lists. The product groups of the
+recommendations confirm it (3{,}000 random test customers, LightGCN): swimwear takes
+\res{category}{lightgcn}{swim}\% of the slots, close to its share of the customers'
+summer histories (\res{category}{history}{swim}\%), but only
+\res{category}{boughtnextweek}{swim}\% of the test-week purchases. The training window
+covers the summer, the test week is the end of September, and the model has no notion
+of season. Other groups are well calibrated; for example underwear takes
+\res{category}{lightgcn}{under}\% of the slots and \res{category}{boughtnextweek}{under}\%
+of the purchases. Giving more weight to recent purchases is a natural fix.

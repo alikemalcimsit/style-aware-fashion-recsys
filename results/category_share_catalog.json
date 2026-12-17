@@ -1,0 +1,62 @@
+{
+  "bought_next_week": {
+    "Garment Upper body": 0.4868538545490624,
+    "Garment Lower body": 0.21569600158745908,
+    "Garment Full body": 0.09356086913384264,
+    "Underwear": 0.07203095545192975,
+    "Accessories": 0.05556106756622681,
+    "Shoes": 0.01875186030360155,
+    "Socks & Tights": 0.017958130766941166,
+    "Nightwear": 0.014783212620299633,
+    "Unknown": 0.012699672586566128,
+    "Swimwear": 0.010616132552832622,
+    "Items": 0.0009921619208254787,
+    "Bags": 0.0004960809604127393
+  },
+  "history": {
+    "Garment Upper body": 0.37512761214242557,
+    "Garment Lower body": 0.21643019355376378,
+    "Garment Full body": 0.15778069462674751,
+    "Swimwear": 0.07502552242848512,
+    "Underwear": 0.07254620080421693,
+    "Accessories": 0.04516948975977665,
+    "Shoes": 0.02348063420630456,
+    "Socks & Tights": 0.01508427610058962,
+    "Nightwear": 0.010125632852053253,
+    "Unknown": 0.008125507844240265,
+    "Bags": 0.0006250390649415588,
+    "Items": 0.0004375273454590912,
+    "Cosmetic": 4.1669270996103925e-05
+  },
+  "lightgcn": {
+    "Garment Upper body": 0.4043888888888889,
+    "Garment Lower body": 0.21716666666666667,
+    "Garment Full body": 0.12569444444444444,
+    "Swimwear": 0.08888888888888889,
+    "Underwear": 0.08308333333333333,
+    "Accessories": 0.026,
+    "Socks & Tights": 0.02375,
+    "Unknown": 0.013944444444444445,
+    "Shoes": 0.010944444444444444,
+    "Nightwear": 0.005333333333333333,
+    "Bags": 0.0004166666666666667,
+    "Items": 0.0003611111111111111,
+    "Cosmetic": 2.777777777777778e-05
+  },
+  "mm-both": {
+    "Garment Upper body": 0.3865,
+    "Garment Lower body": 0.18763888888888888,
+    "Garment Full body": 0.11025,
+    "Swimwear": 0.08433333333333333,
+    "Underwear": 0.0775,
+    "Accessories": 0.07313888888888889,
+    "Socks & Tights": 0.032916666666666664,
+    "Shoes": 0.026416666666666668,
+    "Unknown": 0.011472222222222222,
+    "Nightwear": 0.009083333333333334,
+    "Underwear/nightwear": 0.0005277777777777777,
+    "Items": 8.333333333333333e-05,
+    "Cosmetic": 8.333333333333333e-05,
+    "Bags": 5.555555555555556e-05
+  }
+}

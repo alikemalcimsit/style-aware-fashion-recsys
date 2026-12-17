@@ -1,0 +1,18 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Items sold that week} & \multicolumn{3}{c}{Whole catalog} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Model & NDCG & Cold R & Cold sh. & NDCG & Cold R & Cold sh. \\
+\midrule
+Popularity & 1.61 & 0.00 & 0.0 & 1.61 & 0.00 & 0.0 \\
+ItemKNN & 1.60 & 0.00 & 0.0 & 1.59 & 0.00 & 0.0 \\
+CLIP-KNN & 1.01 & 0.43 & 1.7 & 1.01 & 0.43 & 2.9 \\
+LightGCN & \textbf{1.77} & 0.00 & 0.0 & \textbf{1.88} & 0.00 & 0.0 \\
+\midrule
+MM-LightGCN & 1.51 & \textbf{0.49} & 4.8 & 1.09 & 0.38 & 40.8 \\
+\quad text only & 1.69 & 0.46 & 3.5 & 1.36 & 0.14 & 27.5 \\
+\quad no cold simulation & 1.54 & 0.34 & 14.6 & 0.24 & 0.15 & 84.8 \\
+\midrule
+Hybrid (ours) (0/1 slots) & \textbf{1.77} & 0.00 & 0.0 & 1.85 & \textbf{0.70} & 8.3 \\
+\bottomrule
+\end{tabular}

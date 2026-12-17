@@ -1,0 +1,23 @@
+\section{Conclusion}
+\textbf{Answer to the research question.} Yes, pre-trained multimodal embeddings improve
+recommendation for cold fashion articles, which purely ID-based models cannot recommend
+at all, but \emph{how} they are combined with the collaborative model decides whether
+the gain comes at an acceptable price. Injecting CLIP features into the LightGCN graph
+works when only the articles on sale that week compete, but over-promotes never-sold
+articles when the whole catalog is ranked. Keeping the collaborative ranking and
+reserving a validated number of slots for content-based cold recommendations gives the
+best cold recall on the catalog (\res{catalog}{hybrid}{coldR}\% vs.\ 0 for LightGCN) for
+a \res{catalog}{curve1}{loss}\% loss in NDCG@12, and the number of slots is an explicit,
+interpretable trade-off. For long-tail articles, simple ItemKNN remained the best model.
+
+\textbf{Limitations.} (i) The dataset has no launch dates or stock information, so the
+true assortment of a week is unknown; our two settings bound it from both sides.
+(ii) Cold recall rests on few customers (\res{catalog}{hybrid}{coldHitUsers} hits among
+\res{catalog}{lightgcn}{coldUsers} customers for the hybrid), so its intervals are wide.
+(iii) We evaluate one test week at the end of the summer, and the model is visibly
+affected by the season. (iv) We use a sample of \TestUsers{} customers and a 12-week
+window to fit a laptop.
+
+\textbf{Future work.} Sampling negatives among cold articles and calibrating cold scores
+for MM-LightGCN; weighting recent purchases to follow the season; evaluating over several
+target weeks; and a user study of the demo's explanations and feedback loop.
