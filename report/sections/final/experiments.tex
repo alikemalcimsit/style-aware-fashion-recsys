@@ -122,6 +122,26 @@ week one slot would have cost only \res{active}{curve1}{loss}\% for a cold recal
 \res{active}{curve1}{coldR}\%; the rule is deliberately conservative. For a retailer the
 number of slots is a business decision, and the curve is the information it needs.
 
+\begin{table}[t]
+\centering
+\caption{Repeat runs on the whole catalog with three training seeds (mean $\pm$ standard
+deviation, \%). The hybrid chose \res{seeds}{hybrid}{slots} cold slots.}
+\label{tab:seeds}
+\footnotesize
+\input{generated/final_seeds}
+\end{table}
+
+\subsection{Repeat Runs}
+Training is random, so we repeated LightGCN, MM-LightGCN and the hybrid with three seeds
+on the whole catalog (Table~\ref{tab:seeds}). LightGCN and the hybrid are stable
+(NDCG@12 \res{seeds}{lightgcn}{ndcgMean} $\pm$ \res{seeds}{lightgcn}{ndcgSd} and
+\res{seeds}{hybrid}{ndcgMean} $\pm$ \res{seeds}{hybrid}{ndcgSd}), and the selection rule
+chose one cold slot every time. The hybrid's cold recall does not vary at all, because its
+cold slot comes from the deterministic CLIP profile. MM-LightGCN is unstable: its NDCG@12 is
+\res{seeds}{mm-both}{ndcgMean} $\pm$ \res{seeds}{mm-both}{ndcgSd} and its cold recall
+\res{seeds}{mm-both}{coldMean} $\pm$ \res{seeds}{mm-both}{coldSd}, so the hybrid's cold recall, whose single-run difference to MM-LightGCN was not
+significant above, is higher than MM-LightGCN's in every run.
+
 \subsection{Image or Text?}
 In the ablation of the intermediate setup, text features were more useful than images:
 MM-LightGCN with image features only reached NDCG@12 \res{observed}{mm-image}{ndcg}\%,
