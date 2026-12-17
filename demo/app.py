@@ -60,8 +60,11 @@ def load_checkpoint(name: str):
 
 
 def describe(articles: pd.DataFrame, article_id: int) -> str:
+    """Short name such as "black dress"; falls back when the type is "Unknown"."""
     row = articles.loc[article_id]
-    return f"{row['colour_group_name'].lower()} {row['product_type_name'].lower()}"
+    kind = next((str(row[col]).lower() for col in ("product_type_name", "product_group_name")
+                 if str(row[col]).lower() not in ("unknown", "", "nan")), "item")
+    return f"{row['colour_group_name'].lower()} {kind}"
 
 
 def show_image(path: Path) -> None:
