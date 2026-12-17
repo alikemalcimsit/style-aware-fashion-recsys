@@ -43,6 +43,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--epochs", type=int, default=TrainConfig.epochs)
     p.add_argument("--eval-users", type=int, default=None, help="subsample test users")
     p.add_argument("--tag", default="main")
+    p.add_argument("--seed", type=int, default=TrainConfig.seed, help="training seed (repeat runs)")
     return p.parse_args()
 
 
@@ -137,7 +138,7 @@ def split_names(candidates: str) -> tuple[str, str]:
 
 def main() -> None:
     args = parse_args()
-    cfg = dataclasses.replace(TrainConfig(), epochs=args.epochs)
+    cfg = dataclasses.replace(TrainConfig(), epochs=args.epochs, seed=args.seed)
     val, test = (load_split(PROCESSED_DIR, name) for name in split_names(args.candidates))
     needs_clip = any(k.startswith(("clipknn", "mm-", "hybrid")) for k in args.models)
     clip = pd.read_parquet(PROCESSED_DIR / "clip_features.parquet") if needs_clip else None
