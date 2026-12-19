@@ -22,7 +22,7 @@ from hmrec.data.store import load_split
 from hmrec.eval.evaluate import evaluate
 from hmrec.eval.report import results_table
 from hmrec.features.clip_features import features_for_items
-from hmrec.models.baselines import ContentKNN, ItemKNN, Popularity
+from hmrec.models.baselines import ContentKNN, ItemKNN, Popularity, RepurchasePopular
 from hmrec.models.hybrid import SlotHybrid, pick_cold_slots
 from hmrec.models.trainer import LightGCNRecommender
 
@@ -30,6 +30,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 VAL_USERS = 20_000
 HYBRID_SLOTS = (0, 1, 2, 3, 4, 6)   # cold slots in the top-12 tried on validation
 HYBRID_MAX_LOSS = 0.02              # accept at most 2% relative loss of overall NDCG@12
+HALF_LIVES = (3, 7, 14, 30)         # repurchase decay half-lives (days) tried on validation
 
 
 def parse_args() -> argparse.Namespace:
@@ -37,7 +38,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--models", nargs="+",
                    default=["pop", "itemknn", "clipknn", "lightgcn", "mm-both"],
                    help="pop itemknn clipknn[-image|-text] lightgcn mm-image mm-text mm-both "
-                        "mm-both-nodrop hybrid")
+                        "mm-both-nodrop hybrid repurchase hybrid-rep")
     p.add_argument("--candidates", choices=CANDIDATE_MODES, default="observed",
                    help="which candidate set the splits use (see hmrec.data.split)")
     p.add_argument("--epochs", type=int, default=TrainConfig.epochs)
@@ -92,6 +93,30 @@ def hybrid(cfg: TrainConfig, val, test, clip, lightgcn) -> tuple:
                    "best_epoch": extra["best_epoch"]}
 
 
+def repurchase(val, test) -> tuple:
+    """Repurchase + popular, with the decay half-life chosen on val."""
+    scores = {hl: evaluate(RepurchasePopular(hl).fit(val), val, ks=(12,),
+                           max_users=VAL_USERS)["overall"]["NDCG@12"] for hl in HALF_LIVES}
+    best = max(scores, key=scores.get)
+    logging.info("repurchase half-life on val: %s -> %s", scores, best)
+    return (RepurchasePopular(best).fit(test), RepurchasePopular(best).fit(val),
+            {"half_life_days": best, "val_scores": scores})
+
+
+def hybrid_rep(val, test, clip, rep) -> tuple:
+    """Repurchase + popular for the list, CLIP-KNN for reserved cold slots; slots chosen on val."""
+    final, tuned, extra = rep
+    val_curve = hybrid_curve(tuned, clip_knn("both", val, clip), val, VAL_USERS)
+    best = pick_cold_slots(val_curve, HYBRID_MAX_LOSS)
+    test_cold = clip_knn("both", test, clip)
+    test_curve = hybrid_curve(final, test_cold, test, None)
+    is_cold = test.items["group"].to_numpy() == COLD
+    model = SlotHybrid(final, test_cold, is_cold, best,
+                       name=f"Hybrid (Repurchase + CLIP, {best} cold slots)")
+    return model, {"cold_slots": best, "val_curve": val_curve, "test_curve": test_curve,
+                   "half_life_days": extra["half_life_days"]}
+
+
 def build(key: str, cfg: TrainConfig, val, test, clip, cache: dict):
     """Return (model, extra info). `cache` keeps trained LightGCN runs for the hybrid."""
     if key == "pop":
@@ -106,6 +131,13 @@ def build(key: str, cfg: TrainConfig, val, test, clip, cache: dict):
         if key == "hybrid":
             return hybrid(cfg, val, test, clip, cache["lightgcn"])
         return cache["lightgcn"][:2]
+    if key in ("repurchase", "hybrid-rep"):
+        if "repurchase" not in cache:
+            cache["repurchase"] = repurchase(val, test)
+        if key == "hybrid-rep":
+            return hybrid_rep(val, test, clip, cache["repurchase"])
+        final, _, extra = cache["repurchase"]
+        return final, extra
     if key.startswith("mm-"):
         kind = key.split("-")[1]
         no_drop = key.endswith("nodrop")

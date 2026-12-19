@@ -27,6 +27,33 @@ class Popularity(Recommender):
         return np.broadcast_to(self.popularity, (len(users), len(self.popularity))).copy()
 
 
+class RepurchasePopular(Recommender):
+    """The customer's own past purchases first, most recent first; then last week's best-sellers.
+
+    A purchase made `age` days before the target week counts 0.5 ** (age / half_life_days).
+    Every bought item scores above every item the customer has not bought.
+    """
+    name = "Repurchase + Popular"
+
+    def __init__(self, half_life_days: float = 7.0, recent_days: int = 7):
+        self.half_life_days = half_life_days
+        self.popular = Popularity(recent_days)
+        self.history: sp.csr_matrix | None = None
+
+    def fit(self, split: Split) -> "RepurchasePopular":
+        self.popular.fit(split)
+        age = (split.target_start - split.train["t_dat"]).dt.days.to_numpy()
+        weight = np.power(0.5, age / self.half_life_days).astype(np.float32)
+        self.history = sp.csr_matrix((weight, (split.train["user"], split.train["item"])),
+                                     shape=(split.n_users, split.n_items))
+        return self
+
+    def score(self, users: np.ndarray) -> np.ndarray:
+        popular = self.popular.popularity / max(self.popular.popularity.max(), 1.0)
+        own = self.history[users].toarray()
+        return popular[None, :] + np.where(own > 0, 1.0 + own, 0.0)
+
+
 def top_k_sparse(sim: np.ndarray, k: int) -> sp.csr_matrix:
     """Keep only the k largest entries per row of a dense block."""
     k = min(k, sim.shape[1])

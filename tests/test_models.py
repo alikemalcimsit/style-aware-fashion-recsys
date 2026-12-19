@@ -57,3 +57,36 @@ def test_multimodal_lightgcn_helps_cold_items(synthetic, splits):
     plain = evaluate(LightGCNRecommender(FAST).fit(split), split)
     mm = evaluate(LightGCNRecommender(FAST, style_features(synthetic, split)).fit(split), split)
     assert mm["cold"]["R@20"] > plain["cold"]["R@20"]
+
+
+def _tiny_split(splits, rows):
+    """The synthetic test split with its training window replaced by `rows`."""
+    import dataclasses
+    import pandas as pd
+    base = splits["test"]
+    train = pd.DataFrame(rows, columns=["user", "item", "t_dat"])
+    return dataclasses.replace(base, train=train)
+
+
+def test_repurchase_ranks_own_recent_purchase_first(splits):
+    from hmrec.models.baselines import RepurchasePopular
+    start = splits["test"].target_start
+    day = lambda n: start - pd_days(n)
+    split = _tiny_split(splits, [(0, 5, day(2)), (0, 6, day(40)), (1, 7, day(1)), (2, 7, day(1))])
+    recs = RepurchasePopular(half_life_days=7).fit(split).recommend(np.array([0]), k=3)[0]
+    assert list(recs[:2]) == [5, 6]          # own purchases, recent one first
+    assert recs[2] == 7                      # then last week's best-seller
+
+
+def test_repurchase_falls_back_to_popularity_for_new_user(splits):
+    from hmrec.models.baselines import RepurchasePopular
+    start = splits["test"].target_start
+    split = _tiny_split(splits, [(1, 7, start - pd_days(1)), (2, 7, start - pd_days(1)),
+                                 (2, 8, start - pd_days(2))])
+    recs = RepurchasePopular().fit(split).recommend(np.array([0]), k=2)[0]
+    assert list(recs) == [7, 8]
+
+
+def pd_days(n):
+    import pandas as pd
+    return pd.Timedelta(days=n)
