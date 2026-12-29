@@ -12,3 +12,6 @@ kaggle
 pytest
 six
 remotezip
+fastapi
+uvicorn[standard]
+httpx

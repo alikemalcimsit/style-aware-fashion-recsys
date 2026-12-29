@@ -24,7 +24,9 @@ three candidate sets (see *Evaluation protocol*).
 | LightGCN | 1.88 | 0.00 | 0.0 |
 | CLIP-KNN | 1.01 | 0.43 | 2.9 |
 | MM-LightGCN | 1.09 | 0.38 | 40.8 |
-| **Hybrid, 1 slot** | **1.85** | **0.70** | 8.3 |
+| Hybrid (LightGCN + 1 CLIP slot) | 1.85 | **0.70** | 8.3 |
+| Repurchase + Popular | **4.78** | 0.00 | 0.0 |
+| **Hybrid (Repurchase + 1 CLIP slot)** | 4.72 | **0.70** | 8.3 |
 
 Full tables, significance tests and repeat runs are in `report/final_report.pdf`; every
 number there is generated from `results/` by `report/make_final.py`.
@@ -54,6 +56,7 @@ the competition rules on the Kaggle page once.
 | 9. Figures | `python scripts/plot_tradeoff.py`, `python scripts/category_share.py catalog` | `results/figures/tradeoff.png`, `results/category_share_catalog.json` |
 | 10. Report | `python report/make_final.py && cd report && tectonic final_report.tex` | `report/final_report.pdf` |
 | 11. Demo | `streamlit run demo/app.py` | web app at http://localhost:8501 |
+| 12. Mobile app | `uvicorn api.server:app --port 8000`, then `cd mobile && npx expo start` | see `mobile/README.md` |
 
 ## Evaluation protocol
 
@@ -80,7 +83,9 @@ src/hmrec/
   models/                Popularity, ItemKNN, CLIP-KNN, LightGCN (+ multimodal), slot hybrid
   eval/                  P@K, R@K, NDCG@K, coverage; per-group and per-customer metrics; bootstrap
 scripts/                 runnable steps of the pipeline
-demo/                    Streamlit app: explanations, new-arrival slots, like/dislike feedback
+demo/                    Streamlit app (Turkish UI): explanations, new-arrival slots, feedback
+api/                     FastAPI service for the mobile app
+mobile/                  React Native (Expo) app
 tests/                   pytest suite (synthetic data; the demo test runs when real data exists)
 report/                  IEEE-format intermediate and final reports
 ```
