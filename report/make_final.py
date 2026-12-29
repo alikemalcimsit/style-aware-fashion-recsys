@@ -17,11 +17,13 @@ SEEDS = ("catalog", "catalog_seed1", "catalog_seed2")   # seed 42 is the main ca
 # the intermediate-report runs used the "observed" candidate set
 OBSERVED_TAGS = ("idonly", "mm", "ablation")
 SETTINGS = ("observed", "active", "catalog")
-ORDER = ("pop", "itemknn", "clipknn", "lightgcn", "mm-both", "mm-text", "mm-both-nodrop", "hybrid")
+ORDER = ("pop", "itemknn", "clipknn", "lightgcn", "mm-both", "mm-text", "mm-both-nodrop", "hybrid",
+         "repurchase", "hybrid-rep")
 NAMES = {
     "pop": "Popularity", "itemknn": "ItemKNN", "clipknn": "CLIP-KNN",
     "lightgcn": "LightGCN", "mm-both": "MM-LightGCN", "mm-text": "\\quad text only",
     "mm-both-nodrop": "\\quad no cold simulation", "hybrid": "Hybrid (ours)",
+    "repurchase": "Repurchase + Popular", "hybrid-rep": "Hybrid on Repurchase (ours)",
 }
 
 
@@ -39,7 +41,7 @@ def read(tag: str) -> dict[str, dict]:
 
 def runs(setting: str) -> dict[str, dict]:
     if setting != "observed":
-        return read(setting)
+        return {**read(setting), **read(f"repurchase_{setting}")}
     merged = {}
     for tag in OBSERVED_TAGS:
         merged.update(read(tag))
@@ -58,6 +60,8 @@ def metrics(r: dict) -> dict[str, str]:
     }
     if r.get("best_epoch"):
         out["epoch"] = str(r["best_epoch"])
+    if "half_life_days" in r:
+        out["halfLife"] = str(r["half_life_days"])
     if "cold_slots" in r:
         out["slots"] = str(r["cold_slots"])
     return out
@@ -140,9 +144,10 @@ def data_metrics() -> dict[str, dict[str, str]]:
 def cold_hit_users(setting: str) -> dict[str, dict[str, str]]:
     """Number of customers with at least one cold hit: cold recall rests on few customers."""
     import numpy as np
-    folder = RESULTS / "per_user" / setting
+    paths = [p for tag in (setting, f"repurchase_{setting}")
+             for p in sorted((RESULTS / "per_user" / tag).glob("*.npz"))]
     out = {}
-    for path in sorted(folder.glob("*.npz")) if folder.exists() else []:
+    for path in paths:
         arrays = np.load(path)
         if "cold/R@12" in arrays:
             out[path.stem] = {"coldHitUsers": str(int((arrays["cold/R@12"] > 0).sum()))}
@@ -170,6 +175,25 @@ def hybrid_vs(setting: str) -> dict[str, dict[str, str]]:
     return out
 
 
+def repurchase_tests(setting: str) -> dict[str, str]:
+    """Paired NDCG@12 tests: repurchase vs LightGCN, and the cost of the hybrid's cold slots."""
+    import sys
+    import numpy as np
+    sys.path.insert(0, str(ROOT / "src"))
+    from hmrec.eval.significance import paired_bootstrap
+    base, rep = RESULTS / "per_user" / setting, RESULTS / "per_user" / f"repurchase_{setting}"
+    paths = {"lg": base / "lightgcn.npz", "rep": rep / "repurchase.npz", "hyb": rep / "hybrid-rep.npz"}
+    if not all(p.exists() for p in paths.values()):
+        return {}
+    ndcg = {k: np.load(p)["overall/NDCG@12"] for k, p in paths.items()}
+    out = {}
+    for name, (a, b) in {"repVsLg": ("rep", "lg"), "hybVsRep": ("hyb", "rep")}.items():
+        diff, low, high, pv = paired_bootstrap(ndcg[a], ndcg[b])
+        out.update({f"{name}Diff": pct(diff), f"{name}Lo": pct(low), f"{name}Hi": pct(high),
+                    f"{name}P": "<0.001" if pv < 0.001 else f"{pv:.3f}"})
+    return out
+
+
 def collect() -> dict[tuple[str, str], dict[str, str]]:
     values: dict[tuple[str, str], dict[str, str]] = {}
     for setting in SETTINGS:
@@ -182,12 +206,20 @@ def collect() -> dict[tuple[str, str], dict[str, str]]:
             values.setdefault((setting, key), {}).update(m)
         for key, m in hybrid_vs(setting).items():
             values[(setting, f"hybrid{key}")] = m
+        if setting != "observed" and (tests := repurchase_tests(setting)):
+            values[(setting, "reptests")] = tests
         for key, m in cold_hit_users(setting).items():
             values.setdefault((setting, key), {}).update(m)
     for key, m in seed_metrics().items():
         values[("seeds", key)] = m
     for source, m in category_metrics().items():
         values[("category", source)] = m
+    path = RESULTS / "repeat_share_catalog.json"
+    if path.exists():
+        rep = json.loads(path.read_text())
+        values[("catalog", "repeat")] = {
+            "share": pct(rep["repeat_share"], 1), "users": f"{rep['users_with_repeat']:,}".replace(",", "{,}"),
+            "userShare": pct(rep["users_with_repeat"] / rep["users"], 1)}
     for setting, m in data_metrics().items():
         values[(setting, "data")] = m
     return values
@@ -220,10 +252,10 @@ def main_table(values: dict) -> str:
     for i, k in enumerate(keys):
         cells = [grid[c][i] if c in grid else values.get((c[0], k), {}).get(c[1], "--") for c in cols]
         name = NAMES[k]
-        if k == "hybrid":
+        if k in ("hybrid", "hybrid-rep"):
             name += f" ({values[('active', k)]['slots']}/{values[('catalog', k)]['slots']} slots)"
         rows.append(f"{name} & " + " & ".join(cells) + r" \\")
-        if k in ("lightgcn", "mm-both-nodrop"):
+        if k in ("lightgcn", "mm-both-nodrop", "hybrid"):
             rows.append(r"\midrule")
     return (r"\begin{tabular}{@{}lrrrrrr@{}}" "\n\\toprule\n"
             r" & \multicolumn{3}{c}{Items sold that week} & \multicolumn{3}{c}{Whole catalog} \\"

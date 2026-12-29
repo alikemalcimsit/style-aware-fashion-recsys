@@ -14,7 +14,10 @@ articles and its NDCG@12 falls from \res{catalog}{lightgcn}{ndcg}\% to
 \res{catalog}{mm-both}{ndcg}\%. A simple hybrid that keeps LightGCN and reserves a
 validated number of slots for the cold articles closest to the customer's CLIP profile
 retrieves the most cold purchases (Recall@12 \res{catalog}{hybrid}{coldR}\%) while losing
-only \res{catalog}{curve1}{loss}\% NDCG. An interactive demo with like/dislike feedback
+only \res{catalog}{curve1}{loss}\% NDCG. The same cold slots work on top of a
+parameter-free rule that recommends the customer's recent purchases and last week's
+best-sellers: it reaches NDCG@12 \res{catalog}{repurchase}{ndcg}\%, and with one cold slot
+\res{catalog}{hybrid-rep}{ndcg}\% with the same cold recall. An interactive demo with like/dislike feedback
 shows the system on real customers.
 \end{abstract}
 

@@ -16,6 +16,11 @@ and scores $s_{ui}=\sum_{j\in\mathcal{N}_u}\text{sim}(j,i)$.
 a user profile is the mean of the CLIP vectors of the purchased articles, and
 articles are ranked by cosine similarity to this profile. It needs no sales of the
 candidate article.
+\textbf{Repurchase + Popular} is a rule that is well known on this dataset: the
+customer's own past purchases come first, each weighted by $0.5^{a/h}$ where $a$ is its
+age in days and the half-life $h\in\{3,7,14,30\}$ is chosen on the validation split; the
+remaining slots are filled with last week's best-sellers. It learns no parameters and,
+like the other ID-based methods, never recommends a cold article.
 
 \subsection{LightGCN}
 LightGCN~\cite{he2020lightgcn} places users and items in a bipartite graph with the
@@ -70,7 +75,9 @@ altogether. LightGCN ranks the articles that have sales; separately, every cold 
 $c$ is scored by the cosine between its normalized CLIP vector and the customer's
 \emph{CLIP profile}, the mean CLIP vector of the articles the customer bought (the
 CLIP-KNN score). The top-$K$ list is the first $K-m$ LightGCN articles followed by the
-$m$ best cold articles. With $m=0$ the hybrid is LightGCN.
+$m$ best cold articles. With $m=0$ the hybrid is LightGCN. Nothing in the hybrid depends
+on LightGCN: any model that ranks the articles with sales can take its place, and we also
+apply it on top of Repurchase + Popular (Section~\ref{sec:repurchase}).
 
 \textbf{Choosing $m$.} Overall accuracy alone always prefers $m=0$, because cold
 articles are only about \TestColdShare\% of next-week purchases. We therefore fix the

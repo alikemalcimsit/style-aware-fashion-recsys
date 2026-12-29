@@ -10,8 +10,8 @@ in the catalog setting), and the hybrid selects its number of cold slots there
 \caption{Main results on the test week (\%) under the two strict candidate settings.
 \emph{Cold R}: Recall@12 on never-sold articles (\res{catalog}{lightgcn}{coldUsers}
 customers bought at least one); \emph{cold sh.}: share of all top-12 slots given to
-never-sold articles. The hybrid uses 0 cold slots in the first setting and 1 in the
-second, as selected on the validation split. Best value per column in bold.}
+never-sold articles. The number after each hybrid is its number of cold slots in the
+two settings, selected on the validation split. Best value per column in bold.}
 \label{tab:main}
 \input{generated/final_main}
 \end{table*}
@@ -64,6 +64,30 @@ MM-LightGCN the difference (+\res{catalog}{hybridvsmmboth}{diff}) is not signifi
 (\res{catalog}{mm-both}{ndcg}\% vs.\ \res{catalog}{hybrid}{ndcg}\%). In the active setting the
 selection rule chose no cold slot, so the hybrid equals LightGCN there
 (Section~\ref{sec:hybrid-choice}).
+
+\subsection{A Stronger Main Ranker: Repurchase}\label{sec:repurchase}
+The last two rows of Table~\ref{tab:main} change the absolute picture. The parameter-free
+Repurchase + Popular rule (half-life \res{catalog}{repurchase}{halfLife} days, chosen on
+validation) reaches NDCG@12 \res{catalog}{repurchase}{ndcg}\%, more than twice LightGCN
+(+\res{catalog}{reptests}{repVsLgDiff} points, interval [\res{catalog}{reptests}{repVsLgLo},
+\res{catalog}{reptests}{repVsLgHi}], $p$ \res{catalog}{reptests}{repVsLgP}). Only
+\res{catalog}{repeat}{share}\% of next-week purchases are articles the customer already
+bought in the training window, but they concern \res{catalog}{repeat}{userShare}\% of the
+customers (\res{catalog}{repeat}{users}) and are easy to predict: H\&M customers often
+buy the same article again in another size or color. LightGCN, trained to find
+\emph{new} co-purchase patterns over 12 weeks, does not exploit this signal and lags
+behind on recent trends.
+
+The slot hybrid transfers directly. On top of Repurchase + Popular it selects
+\res{catalog}{hybrid-rep}{slots} cold slot on the catalog and
+\res{active}{hybrid-rep}{slots} in the active setting; it keeps NDCG@12 at
+\res{catalog}{hybrid-rep}{ndcg}\% (\res{catalog}{reptests}{hybVsRepDiff} points,
+$p$ \res{catalog}{reptests}{hybVsRepP}) and recovers the same cold recall as before,
+\res{catalog}{hybrid-rep}{coldR}\%, because the cold slot is filled by the same CLIP
+profile. In the active setting it reaches the highest cold recall of all models,
+\res{active}{hybrid-rep}{coldR}\%, with \res{active}{hybrid-rep}{coldHitUsers} customers
+receiving a cold hit. This is the strongest system in our study: the content-based cold
+slots are an add-on that works with whichever main ranker is best.
 
 \subsection{Why MM-LightGCN Over-Recommends Cold Articles}
 For a warm article the final embedding is the mean of its propagated layers; for a cold

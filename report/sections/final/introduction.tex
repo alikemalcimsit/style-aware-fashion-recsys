@@ -33,7 +33,9 @@ nodes of LightGCN~\cite{he2020lightgcn} with a DropoutNet-style~\cite{volkovs201
 cold-item simulation, and an analysis of why it over-recommends cold articles when the
 whole catalog competes.
 (4) A slot hybrid that answers the research question positively: it is the best model on
-cold articles and keeps the accuracy of LightGCN within a fixed tolerance.
+cold articles and keeps the accuracy of LightGCN within a fixed tolerance. It also works on
+top of a simple repurchase rule that more than doubles the accuracy of LightGCN, which
+gives our strongest system.
 (5) An interactive demo with explanations and like/dislike feedback.
 All code, the test suite and the scripts that produce every number in this report are on
 GitHub.\footnote{\url{https://github.com/alikemalcimsit/style-aware-fashion-recsys}}

@@ -8,7 +8,14 @@ articles when the whole catalog is ranked. Keeping the collaborative ranking and
 reserving a validated number of slots for content-based cold recommendations gives the
 best cold recall on the catalog (\res{catalog}{hybrid}{coldR}\% vs.\ 0 for LightGCN) for
 a \res{catalog}{curve1}{loss}\% loss in NDCG@12, and the number of slots is an explicit,
-interpretable trade-off. For long-tail articles, simple ItemKNN remained the best model.
+interpretable trade-off. The cold slots do not depend on the main ranker: on top of a
+simple repurchase rule, which is more than twice as accurate as LightGCN (NDCG@12
+\res{catalog}{repurchase}{ndcg}\% vs.\ \res{catalog}{lightgcn}{ndcg}\%), they give our
+strongest system (\res{catalog}{hybrid-rep}{ndcg}\%, cold recall
+\res{catalog}{hybrid-rep}{coldR}\%). That a rule without parameters beats every trained
+model is itself a lesson: in fashion, recent behavior and repeat purchases matter more
+than long-range co-purchase patterns. For long-tail articles, simple ItemKNN remained the
+best model.
 
 \textbf{Limitations.} (i) The dataset has no launch dates or stock information, so the
 true assortment of a week is unknown; our two settings bound it from both sides.
@@ -18,6 +25,7 @@ true assortment of a week is unknown; our two settings bound it from both sides.
 affected by the season. (iv) We use a sample of \TestUsers{} customers and a 12-week
 window to fit a laptop.
 
-\textbf{Future work.} Sampling negatives among cold articles and calibrating cold scores
+\textbf{Future work.} Training the graph model on top of repurchase candidates (a
+two-stage ranker); sampling negatives among cold articles and calibrating cold scores
 for MM-LightGCN; weighting recent purchases to follow the season; evaluating over several
 target weeks; and a user study of the demo's explanations and feedback loop.
