@@ -16,13 +16,15 @@ def test_hybrid_shows_one_new_arrival_and_like_updates_list():
 
     app = AppTest.from_file(APP, default_timeout=300).run()
     assert not app.exception
-    new_arrivals = [c for c in app.caption if "🆕" in c.value]
+    recommended = [c.value for c in app.caption
+                   if c.value.startswith("**") and "Ertesi hafta aldı" not in c.value]
+    new_arrivals = [c for c in recommended if "🆕" in c]
     assert len(new_arrivals) == 1      # default: one slot reserved for a never-sold item
 
     next(b for b in app.button if b.label == "👍").click().run()
 
     assert not app.exception
-    assert any("1 likes" in s.value for s in app.subheader)
+    assert any("1 beğeni" in s.value for s in app.subheader)
 
 
 @needs_data
